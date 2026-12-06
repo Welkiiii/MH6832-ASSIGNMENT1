@@ -1,0 +1,67 @@
+\documentclass[a4paper,10pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage[a4paper,margin=0.88in]{geometry}
+\usepackage{amsmath,amssymb,booktabs,graphicx,xcolor}
+\definecolor{headingblue}{HTML}{174778}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={MH6832 Assignment 1: Portfolio optimization in a binomial market (Report)}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{3pt}
+\renewcommand{\arraystretch}{1.2}
+\newcommand{\sectiontitle}[1]{\par\addvspace{8pt}{\large\bfseries #1}\par\nobreak}
+\newcommand{\plotresult}[2]{\par\begin{center}\includegraphics[width=.94\linewidth,height=.17\textheight,keepaspectratio]{#1}\end{center}\vspace{-4pt}#2\par}
+
+\begin{document}
+\begin{center}
+  {\large\bfseries [MH6832] Reinforcement Learning for Finance}\par
+  {\Large\bfseries\color{headingblue}Assignment 1: Portfolio optimization in a binomial market}\par
+  Individual assignment report
+\end{center}
+\textbf{Full name}\quad{}CHEN WEIQI\hfill
+\textbf{Matriculation number}\quad{}G2605197A
+
+\sectiontitle{Market and wealth grid}
+Ten stocks have independent weekly returns across stocks and time, with $r_i^+=0.12$, $r_i^-=-0.08$, and $p_i=0.45+0.03(i-1)$ for $i=1,\ldots,10$ (initial prices are all \$100). Set $(L,x_0,H)=(80,100,120)$, $G=\{80,82,\ldots,118\}$, $\alpha=0.02$ and $\gamma=0.95$. The 20-state grid and $2^{10}$ outcomes permit exact enumeration. The dollar portfolio menu is A: \$2 per stock; B: \$5 per stock; C: \$8 per stock; D: \$80 in stock 10; E: \$100 in stock 10. Cash earns zero and only affordable portfolios are allowed. A and C have expected gains 0.74 and 2.96, and variances 0.37656 and 6.02496, respectively; C trades higher expected gain for higher risk. Two successive up weeks in stock 10 under E take wealth from 100 to 112 to at least 120, with positive probability. Reward is $1-e^{-0.02Y}$ before floor projection, including the exit trade. Terminal continuation values are zero. A 1,000-episode pilot of policy A from $x_0$ (seed 68320) averaged 374.626 weeks, motivating compiled simulation without truncation.
+
+\sectiontitle{Task 1. Value iteration}
+\plotresult{results/value_iteration.pdf}{\textbf{Figure 1.} $v_k(100)$ versus sweep $k$. Final value 17.7459802256; greedy portfolio C.}
+Synchronous updates from zero stopped after 441 sweeps at $\eta=10^{-10}$ ($\Delta=9.64\times10^{-11}$).
+
+\sectiontitle{Task 2. Policy iteration}
+\plotresult{results/policy_iteration.pdf}{\textbf{Figure 2.} $v^{\pi_j}(100)$ versus policy round $j$.}
+\textbf{Table 1.} Portfolio choices at selected wealth levels.
+\begin{center}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Wealth & Initial portfolio & After first improvement & Final portfolio\\
+\midrule
+80 & A & D & C\\
+100 & A & E & C\\
+118 & A & A & A\\
+\bottomrule
+\end{tabular}
+\end{center}
+Initialize with A at every state. Evaluate by solving $(I-\gamma P^\pi)v=R^\pi$ (residual below $10^{-10}$); retain current action within $10^{-12}$ of the maximum. Three policy changes yield $v^*(100)=17.7459802274$. VI and PI agree within $10^{-8}$ over all states (maximum difference $1.80\times10^{-9}$), with identical portfolios and no tie-related differences.
+
+\newpage
+\sectiontitle{Task 3. First-visit Monte Carlo control}
+Each run starts with zero action values and greedy portfolio A at every wealth. Ties select the first feasible portfolio in A--E order. Exploring starts (ES) samples uniformly from all 90 feasible state-action pairs and follows its current deterministic policy thereafter. The two on-policy runs start at 100 and use fixed $\varepsilon=0.05,0.20$ from the first action, exploring uniformly over feasible portfolios. Seeds are 68321, 68322 and 68323, respectively; each run trains for 50,000 full episodes. Every episode continues to exit; backward discounted returns and forward first-visit checks update sample means before greedy improvement at visited states only. Checkpoints are 100, 1,000, 5,000, 20,000 and 50,000 episodes. Frozen policies are evaluated by the same exact linear solve as Task 2, retaining exploration for both $\varepsilon$-greedy runs.
+\plotresult{results/exploration_sensitivity.pdf}{\textbf{Figure 3.} Optimality gap at 100 versus training episodes (log scale). Greedy portfolios at the first and last checkpoints: ES A to C; $\varepsilon=0.05$ A to A; $\varepsilon=0.20$ A to A.}
+The ES gap falls from 0.31258 to 0.00482; the two $\varepsilon$-greedy gaps fall from 1.39395 to 0.88251 and from 5.06306 to 3.96725. Most improvement occurs early, with smaller later gains and a slight intermediate ES increase. Persistent exploration includes concentrated, high-variance choices D/E and can shorten episodes, lowering cumulative utility; the larger $\varepsilon$ has the greater final gap here. ES learns a nearly optimal deterministic policy but the finite sample budget does not guarantee exact optimality. These are single-seed learning curves, so differences are descriptive rather than statistical guarantees.
+
+\textbf{Table 2.} Exit outcomes from $x_0$ ($N=10{,}000$ fresh episodes per final policy).
+\begin{center}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Policy & Fraction $Y_\tau<L$ & Fraction $Y_\tau\ge H$ & Mean $\tau$ (weeks)\\
+\midrule
+Greedy after exploring starts & 0.0000 & 1.0000 & 1063.8336\\
+$\varepsilon$-greedy ($\varepsilon=0.05$) & 0.0004 & 0.9996 & 228.9446\\
+\bottomrule
+\end{tabular}
+\end{center}
+Fresh test seeds are 68331 and 68332. The ES policy chooses C at 100, while the $0.05$-greedy policy usually chooses A there. C has a larger mean gain, but exit time also depends on subsequent choices: ES uses small portfolio A near the upper boundary, delaying exit, while exploration can select E and accelerate it. The longer ES episodes are compatible with the cumulative weekly utility objective, which rewards continued trading; zero observed lower exits does not establish zero lower-exit probability.
+
+\sectiontitle{Remark}
+AI assistance (ChatGPT) was used to prepare the implementation and report. No other student's code was supplied to the assistant.\par
+\end{document}
