@@ -43,4 +43,4 @@ pdflatex -interaction=nonstopmode -halt-on-error report.tex
 pdflatex -interaction=nonstopmode -halt-on-error report.tex
 ```
 
-The included `report.pdf` is two pages. Before submission, enter your actual full name and matriculation number in `report.tex`, confirm the disclosure in Remark is accurate for your own work and course policy, and recompile. Verify the GitHub repository is accessible to the instructor, then submit the repository URL and PDF to NTULearn. The report contains the figures and tables from the included run; if you modify the code or parameters, regenerate all outputs and update the report accordingly.
+The included `report.pdf` is two pages.
